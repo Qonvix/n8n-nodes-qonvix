@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-qonvix",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n nodes for Qonvix AI, the WhatsApp CRM: instant triggers for messages, contacts, deals and AI handovers, and actions to send WhatsApp messages and manage contacts, deals and conversations.",
 	"license": "MIT",
 	"homepage": "https://qonvix.com/developers/n8n/",

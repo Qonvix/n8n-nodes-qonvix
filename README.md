@@ -62,3 +62,8 @@ Built against n8n-workflow 2.50 (n8n 2.50). Requires Node.js 20.15 or later.
 
 - [Qonvix AI developer docs](https://qonvix.com/developers/)
 - [n8n community nodes](https://docs.n8n.io/integrations/#community-nodes)
+
+## Version history
+
+- **0.1.1** (7 Dec 2026): published from GitHub Actions with npm trusted publishing (OIDC) and provenance. No change to the nodes.
+- **0.1.0** (7 Dec 2026): first release: the Qonvix AI and Qonvix AI Trigger nodes and the Qonvix AI API credential.
