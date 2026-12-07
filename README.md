@@ -65,5 +65,6 @@ Built against n8n-workflow 2.50 (n8n 2.50). Requires Node.js 20.15 or later.
 
 ## Version history
 
+- **0.1.2** (7 Dec 2026): the custom fields help text points to Contacts › Tags and fields in Qonvix AI (it named a screen that does not exist).
 - **0.1.1** (7 Dec 2026): published from GitHub Actions with npm trusted publishing (OIDC) and provenance. No change to the nodes.
 - **0.1.0** (7 Dec 2026): first release: the Qonvix AI and Qonvix AI Trigger nodes and the Qonvix AI API credential.

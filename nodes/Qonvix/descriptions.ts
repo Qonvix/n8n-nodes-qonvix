@@ -355,7 +355,7 @@ export const contactProperties: INodeProperties[] = [
 		default: {},
 		displayOptions: show('contact', ['create']),
 		options: [
-			customFieldsProperty('Values by custom field key (Settings › Contacts › Custom fields)'),
+			customFieldsProperty('Values by custom field key (Contacts › Tags and fields)'),
 			{
 				displayName: 'Email',
 				name: 'email',
@@ -390,7 +390,7 @@ export const contactProperties: INodeProperties[] = [
 		displayOptions: show('contact', ['update']),
 		options: [
 			{ displayName: 'Blocked', name: 'blocked', type: 'boolean', default: false },
-			customFieldsProperty('Values by custom field key (Settings › Contacts › Custom fields)'),
+			customFieldsProperty('Values by custom field key (Contacts › Tags and fields)'),
 			{
 				displayName: 'Email',
 				name: 'email',

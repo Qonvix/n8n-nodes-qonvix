@@ -50,7 +50,7 @@ export class QonvixApi implements ICredentialType {
 			baseURL: '={{$credentials.baseUrl}}',
 			url: '/me',
 			method: 'GET',
-			headers: { 'X-Qonvix-Client': 'n8n/0.1.1' },
+			headers: { 'X-Qonvix-Client': 'n8n/0.1.2' },
 		},
 	};
 }
