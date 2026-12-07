@@ -1,0 +1,63 @@
+{
+	"name": "n8n-nodes-qonvix",
+	"version": "0.1.0",
+	"description": "n8n nodes for Qonvix AI, the WhatsApp CRM: instant triggers for messages, contacts, deals and AI handovers, and actions to send WhatsApp messages and manage contacts, deals and conversations.",
+	"license": "MIT",
+	"homepage": "https://qonvix.com/developers/n8n/",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Qonvix/n8n-nodes-qonvix.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Qonvix/n8n-nodes-qonvix/issues",
+		"email": "support@qonvix.com"
+	},
+	"keywords": [
+		"n8n-community-node-package",
+		"qonvix",
+		"whatsapp",
+		"crm"
+	],
+	"author": {
+		"name": "Qonvix AI",
+		"email": "support@qonvix.com"
+	},
+	"engines": {
+		"node": ">=20.15"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "n8n-node build && node --test \"test/**/*.test.js\"",
+		"pack:tarball": "n8n-node build && mkdir -p dist-pack && npm pack --pack-destination dist-pack",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/QonvixApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Qonvix/Qonvix.node.js",
+			"dist/nodes/QonvixTrigger/QonvixTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.4.3",
+		"eslint": "9.29.0",
+		"n8n-workflow": "2.50.6",
+		"prettier": "3.6.2",
+		"typescript": "5.9.3"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

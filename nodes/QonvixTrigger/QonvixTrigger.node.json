@@ -1,0 +1,10 @@
+{
+	"node": "n8n-nodes-qonvix.qonvixTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication", "Sales"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://qonvix.com/developers/" }],
+		"primaryDocumentation": [{ "url": "https://qonvix.com/developers/" }]
+	}
+}

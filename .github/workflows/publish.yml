@@ -1,0 +1,54 @@
+# Publishes n8n-nodes-qonvix to npm, with provenance, when a version tag (0.1.0, 0.2.0, ...) is
+# pushed. n8n verifies only community nodes published from GitHub Actions with npm provenance.
+#
+# Auth, either:
+#   - npm Trusted Publishing (OIDC, no stored secret): npmjs.com › n8n-nodes-qonvix › Settings ›
+#     Trusted Publisher › GitHub Actions: owner Qonvix, repository n8n-nodes-qonvix, workflow
+#     publish.yml. Then delete the NPM_TOKEN repository secret.
+#   - the NPM_TOKEN repository secret (a granular token with publish rights on this package),
+#     used only while it is set.
+#
+# Release: bump "version" in package.json, commit, then `git tag 0.2.0 && git push --tags`.
+# `npm run release` in Actions runs n8n's lint and build, then npm publish with provenance.
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # the OIDC token for provenance (and for trusted publishing)
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          registry-url: 'https://registry.npmjs.org/'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [ "$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME but package.json says $version"; exit 1; }
+
+      - name: Test
+        run: npm test
+
+      - name: Release
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"; fi
+          npm run release
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

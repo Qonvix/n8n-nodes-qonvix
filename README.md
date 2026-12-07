@@ -1,2 +1,64 @@
 # n8n-nodes-qonvix
-n8n community nodes for Qonvix AI, the WhatsApp CRM: triggers and actions for messages, contacts, deals and conversations.
+
+n8n nodes for [Qonvix AI](https://qonvix.com), the WhatsApp CRM: start workflows when something
+happens in your WhatsApp inbox or pipeline, and send WhatsApp messages and update contacts, deals
+and conversations from your workflows.
+
+[Installation](#installation) · [Credentials](#credentials) · [Nodes](#nodes) ·
+[Example](#example) · [Compatibility](#compatibility) · [Resources](#resources)
+
+## Installation
+
+Follow n8n's [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)
+and install `n8n-nodes-qonvix`.
+
+## Credentials
+
+You need a Qonvix AI workspace on the Growth or Scale plan.
+
+1. In Qonvix AI, open **Settings › Developers › API keys** and create a key. It starts with
+   `qvx_live_` and is shown once.
+2. In n8n, create a **Qonvix AI API** credential and paste the key. Leave the base URL as it is.
+   n8n checks the key with `GET /me`.
+
+## Nodes
+
+### Qonvix AI Trigger
+
+Starts a workflow on one Qonvix AI event: Message Received, Message Status Changed, Contact
+Created, Deal Created, Deal Stage Changed, Deal Won, Deal Lost, or AI Handed a Chat to the Team.
+
+Activating the workflow subscribes its webhook URL in Qonvix AI (you see it under Settings ›
+Developers › Webhooks); deactivating it removes the subscription. Every delivery is checked
+against its `Qonvix-Signature` (HMAC-SHA256 with the subscription's secret, within 5 minutes);
+anything else is refused with 401. Qonvix AI delivers only to public https URLs, so your n8n
+must be reachable over https.
+
+### Qonvix AI
+
+- **Message:** Send Template (an approved template, with body variables, a header text or file,
+  and button values), Send Text (within 24 hours of the customer's last message).
+- **Contact:** Create, Update, Add Tags, Remove Tag, Find by Phone.
+- **Deal:** Create (pipeline, stage, owner, value, close date), Update (including moving the stage;
+  a lost stage needs a lost reason).
+- **Conversation:** Assign to a teammate, or unassign.
+
+Sends and creates carry an `Idempotency-Key` made from the execution, node, run and item, so
+n8n's Retry On Fail does not send a message or create a contact twice.
+
+## Example
+
+When a deal is won, send the customer a thank-you template:
+
+1. **Qonvix AI Trigger**, Event: Deal Won.
+2. **Qonvix AI**, Resource: Message, Operation: Send Template, Send To: Contact, Contact ID:
+   `{{ $json.data.contact.id }}`, Template: your approved thank-you template.
+
+## Compatibility
+
+Built against n8n-workflow 2.50 (n8n 2.50). Requires Node.js 20.15 or later.
+
+## Resources
+
+- [Qonvix AI developer docs](https://qonvix.com/developers/)
+- [n8n community nodes](https://docs.n8n.io/integrations/#community-nodes)
