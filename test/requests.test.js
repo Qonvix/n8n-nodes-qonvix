@@ -172,6 +172,16 @@ test('find by phone is a GET returning a list', () => {
 	});
 });
 
+test('search contacts is a GET with search, returning a list', () => {
+	assert.deepEqual(plan('contact', 'search', { search: 'Asha Verma' }), {
+		method: 'GET',
+		path: '/contacts',
+		qs: { search: 'Asha Verma' },
+		idempotent: false,
+		returnsList: true,
+	});
+});
+
 test('create deal: pipeline, stage, value and the close date as YYYY-MM-DD', () => {
 	const call = plan('deal', 'create', {
 		contactId: '0192f4a0-0000-7000-8000-0000000000c1',

@@ -202,6 +202,14 @@ export function planRequest(resource: string, operation: string, get: ParamReade
 				idempotent: false,
 				returnsList: true,
 			};
+		case 'contact.search':
+			return {
+				method: 'GET',
+				path: '/contacts',
+				qs: { search: str(get('search')) },
+				idempotent: false,
+				returnsList: true,
+			};
 		case 'deal.create': {
 			const extra = get('additionalFields', {}) as IDataObject;
 			return {

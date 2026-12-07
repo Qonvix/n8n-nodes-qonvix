@@ -104,6 +104,12 @@ export const operationProperties: INodeProperties[] = [
 				action: 'Remove a tag from a contact',
 			},
 			{
+				name: 'Search',
+				value: 'search',
+				description: 'Search contacts by name or phone number',
+				action: 'Search contacts by name or phone',
+			},
+			{
 				name: 'Update',
 				value: 'update',
 				description: 'Update a contact',
@@ -320,6 +326,17 @@ export const contactProperties: INodeProperties[] = [
 		placeholder: '+919876543210',
 		description: 'With country code. A local number uses the workspace’s country.',
 		displayOptions: show('contact', ['create', 'findByPhone']),
+	},
+	{
+		displayName: 'Search Text',
+		name: 'search',
+		type: 'string',
+		required: true,
+		default: '',
+		placeholder: 'Asha',
+		description:
+			'Part of a contact’s name or phone number, at least 2 characters. Returns up to 50 contacts, newest first.',
+		displayOptions: show('contact', ['search']),
 	},
 	{
 		displayName: 'Contact ID',

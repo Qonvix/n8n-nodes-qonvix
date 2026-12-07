@@ -10,7 +10,7 @@ import type {
 import { NodeApiError, sleep } from 'n8n-workflow';
 
 /** Sent as X-Qonvix-Client: Settings › Developers in Qonvix AI shows n8n as connected. Keep in step with package.json. */
-export const CLIENT_VERSION = '0.1.2';
+export const CLIENT_VERSION = '0.1.3';
 export const CLIENT_HEADER = `n8n/${CLIENT_VERSION}`;
 export const DEFAULT_BASE_URL = 'https://api.qonvix.com/v1';
 

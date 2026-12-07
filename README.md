@@ -38,7 +38,7 @@ must be reachable over https.
 
 - **Message:** Send Template (an approved template, with body variables, a header text or file,
   and button values), Send Text (within 24 hours of the customer's last message).
-- **Contact:** Create, Update, Add Tags, Remove Tag, Find by Phone.
+- **Contact:** Create, Update, Add Tags, Remove Tag, Find by Phone, Search.
 - **Deal:** Create (pipeline, stage, owner, value, close date), Update (including moving the stage;
   a lost stage needs a lost reason).
 - **Conversation:** Assign to a teammate, or unassign.
@@ -65,6 +65,7 @@ Built against n8n-workflow 2.50 (n8n 2.50). Requires Node.js 20.15 or later.
 
 ## Version history
 
+- **0.1.3** (7 Dec 2026): Contact › Search finds contacts by part of a name or phone number (up to 50), so an AI Agent can look a contact up by name.
 - **0.1.2** (7 Dec 2026): the custom fields help text points to Contacts › Tags and fields in Qonvix AI (it named a screen that does not exist).
 - **0.1.1** (7 Dec 2026): published from GitHub Actions with npm trusted publishing (OIDC) and provenance. No change to the nodes.
 - **0.1.0** (7 Dec 2026): first release: the Qonvix AI and Qonvix AI Trigger nodes and the Qonvix AI API credential.
