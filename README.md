@@ -1,8 +1,8 @@
 # n8n-nodes-qonvix
 
 n8n nodes for [Qonvix AI](https://qonvix.com), the WhatsApp CRM: start workflows when something
-happens in your WhatsApp inbox or pipeline, and send WhatsApp messages and update contacts, deals
-and conversations from your workflows.
+happens in your WhatsApp inbox, pipeline or journeys, and send WhatsApp messages, update contacts,
+deals and conversations, and enrol contacts in journeys from your workflows.
 
 [Installation](#installation) · [Credentials](#credentials) · [Nodes](#nodes) ·
 [Example](#example) · [Compatibility](#compatibility) · [Resources](#resources)
@@ -26,7 +26,9 @@ You need a Qonvix AI workspace on the Growth or Scale plan.
 ### Qonvix AI Trigger
 
 Starts a workflow on one Qonvix AI event: Message Received, Message Status Changed, Contact
-Created, Deal Created, Deal Stage Changed, Deal Won, Deal Lost, or AI Handed a Chat to the Team.
+Created, Contact Opted Out, Deal Created, Deal Stage Changed, Deal Won, Deal Lost, AI Handed a
+Chat to the Team, Contact Enrolled in Journey, Journey Step Sent, Journey Completed (with whether
+the contact reached the journey's goal) or Journey Exited (with the reason).
 
 Activating the workflow subscribes its webhook URL in Qonvix AI (you see it under Settings ›
 Developers › Webhooks); deactivating it removes the subscription. Every delivery is checked
@@ -42,6 +44,9 @@ must be reachable over https.
 - **Deal:** Create (pipeline, stage, owner, value, close date), Update (including moving the stage;
   a lost stage needs a lost reason).
 - **Conversation:** Assign to a teammate, or unassign.
+- **Journey:** Enrol Contact (in a switched-on journey; a contact already in it is refused),
+  Remove Contact (their enrolment ends; a contact who is not in the journey outputs
+  `removed: false`). Journeys are on the Growth and Scale plans.
 
 Sends and creates carry an `Idempotency-Key` made from the execution, node, run and item, so
 n8n's Retry On Fail does not send a message or create a contact twice.
@@ -65,6 +70,7 @@ Built against n8n-workflow 2.50 (n8n 2.50). Requires Node.js 20.15 or later.
 
 ## Version history
 
+- **0.2.0** (not published yet: it goes to npm once the Journeys API is live): Journey › Enrol Contact and Remove Contact; five more trigger events (Contact Enrolled in Journey, Journey Step Sent, Journey Completed, Journey Exited, Contact Opted Out).
 - **0.1.3** (7 Dec 2026): Contact › Search finds contacts by part of a name or phone number (up to 50), so an AI Agent can look a contact up by name.
 - **0.1.2** (7 Dec 2026): the custom fields help text points to Contacts › Tags and fields in Qonvix AI (it named a screen that does not exist).
 - **0.1.1** (7 Dec 2026): published from GitHub Actions with npm trusted publishing (OIDC) and provenance. No change to the nodes.

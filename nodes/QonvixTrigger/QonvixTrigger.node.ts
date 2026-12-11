@@ -18,10 +18,35 @@ export const EVENTS = [
 		description: 'An AI agent passed a WhatsApp chat to your team',
 	},
 	{ name: 'Contact Created', value: 'contact.created' },
+	{
+		name: 'Contact Enrolled in Journey',
+		value: 'journey.enrolled',
+		description: 'A contact entered a journey (by its trigger, by hand or through the API)',
+	},
+	{
+		name: 'Contact Opted Out',
+		value: 'contact.opted_out',
+		description: 'A contact opted out of marketing messages (STOP, a Stop button, by hand, …)',
+	},
 	{ name: 'Deal Created', value: 'deal.created' },
 	{ name: 'Deal Lost', value: 'deal.lost' },
 	{ name: 'Deal Stage Changed', value: 'deal.stage_changed' },
 	{ name: 'Deal Won', value: 'deal.won' },
+	{
+		name: 'Journey Completed',
+		value: 'journey.completed',
+		description: 'A contact finished a journey; says whether they reached its goal',
+	},
+	{
+		name: 'Journey Exited',
+		value: 'journey.exited',
+		description: 'A contact left a journey before its end (replied, opted out, removed, …)',
+	},
+	{
+		name: 'Journey Step Sent',
+		value: 'journey.step_sent',
+		description: 'A journey sent a contact a WhatsApp template',
+	},
 	{
 		name: 'Message Received',
 		value: 'message.received',
@@ -49,7 +74,7 @@ export class QonvixTrigger implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["event"]}}',
 		description:
-			'Starts the workflow when something happens in Qonvix AI: a WhatsApp message, a new contact, a deal change or an AI handover',
+			'Starts the workflow when something happens in Qonvix AI: a WhatsApp message, a new contact, a deal change, an AI handover, a journey or an opt-out',
 		defaults: { name: 'Qonvix AI Trigger' },
 		inputs: [],
 		outputs: [NodeConnectionTypes.Main],

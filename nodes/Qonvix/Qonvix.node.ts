@@ -14,6 +14,7 @@ import {
 	contactProperties,
 	conversationProperties,
 	dealProperties,
+	journeyProperties,
 	messageProperties,
 	operationProperties,
 	resourceProperty,
@@ -28,7 +29,8 @@ export class Qonvix implements INodeType {
 		group: ['output'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Send WhatsApp messages and manage contacts, deals and conversations in Qonvix AI',
+		description:
+			'Send WhatsApp messages and manage contacts, deals, conversations and journeys in Qonvix AI',
 		defaults: { name: 'Qonvix AI' },
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
@@ -41,6 +43,7 @@ export class Qonvix implements INodeType {
 			...contactProperties,
 			...dealProperties,
 			...conversationProperties,
+			...journeyProperties,
 		],
 	};
 
@@ -97,6 +100,15 @@ export class Qonvix implements INodeType {
 				return members.map((m) => ({
 					name: m.name ? `${m.name} (${m.email})` : String(m.email),
 					value: String(m.id),
+				}));
+			},
+			async getJourneys(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+				// Switched-on journeys only, newest first.
+				const journeys = await qonvixApiRequestAll.call(this, '/journeys', { active: 'true' });
+				return journeys.map((j) => ({
+					name: String(j.name),
+					value: String(j.id),
+					description: j.trigger ? `Starts on: ${String(j.trigger).replace(/_/g, ' ')}` : undefined,
 				}));
 			},
 		},

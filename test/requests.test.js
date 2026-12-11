@@ -257,6 +257,29 @@ test('assign and unassign a conversation', () => {
 	);
 });
 
+test('enrol in a journey and remove from it', () => {
+	const journeyId = '0192f4a0-0000-7000-8000-00000000000d';
+	const contactId = '0192f4a0-0000-7000-8000-0000000000c1';
+	assert.deepEqual(
+		plan('journey', 'enrol', { journeyId: ` ${journeyId} `, contactId: ` ${contactId} ` }),
+		{
+			method: 'POST',
+			path: `/journeys/${journeyId}/enrolments`,
+			body: { contactId },
+			idempotent: true,
+		},
+	);
+	assert.deepEqual(plan('journey', 'remove', { journeyId, contactId }), {
+		method: 'DELETE',
+		path: `/journeys/${journeyId}/enrolments/${contactId}`,
+		idempotent: false,
+	});
+	assert.throws(
+		() => plan('journey', 'enrol', { journeyId: '', contactId }),
+		/Journey is required/,
+	);
+});
+
 test('an unknown operation is refused', () => {
 	assert.throws(() => plan('deal', 'delete', {}), /not supported/);
 });
@@ -290,6 +313,18 @@ test('path values cannot change the endpoint: IDs must be UUIDs, a tag is one en
 		assert.throws(
 			() => plan('conversation', 'assign', { conversationId: bad, assignTo: 'nobody' }),
 			/Conversation ID must be a Qonvix AI ID/,
+		);
+		assert.throws(
+			() => plan('journey', 'enrol', { journeyId: bad, contactId }),
+			/Journey must be a Qonvix AI ID/,
+		);
+		assert.throws(
+			() =>
+				plan('journey', 'remove', {
+					journeyId: '0192f4a0-0000-7000-8000-00000000000d',
+					contactId: bad,
+				}),
+			/Contact ID must be a Qonvix AI ID/,
 		);
 	}
 });

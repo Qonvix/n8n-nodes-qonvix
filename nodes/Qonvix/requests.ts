@@ -259,6 +259,20 @@ export function planRequest(resource: string, operation: string, get: ParamReade
 				idempotent: true,
 			};
 		}
+		case 'journey.enrol':
+			return {
+				method: 'POST',
+				path: `/journeys/${idSegment(get('journeyId'), 'Journey')}/enrolments`,
+				body: { contactId: str(get('contactId')) },
+				idempotent: true,
+			};
+		case 'journey.remove':
+			return {
+				method: 'DELETE',
+				path: `/journeys/${idSegment(get('journeyId'), 'Journey')}/enrolments/${idSegment(get('contactId'), 'Contact ID')}`,
+				// Not in the journey (never enrolled, or already finished or left): { removed: false }.
+				idempotent: false,
+			};
 		default:
 			throw new InputError(`The operation ${key} is not supported.`);
 	}

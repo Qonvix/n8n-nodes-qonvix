@@ -44,6 +44,7 @@ export const resourceProperty: INodeProperties = {
 		{ name: 'Contact', value: 'contact' },
 		{ name: 'Conversation', value: 'conversation' },
 		{ name: 'Deal', value: 'deal' },
+		{ name: 'Journey', value: 'journey' },
 		{ name: 'Message', value: 'message' },
 	],
 	default: 'message',
@@ -155,6 +156,28 @@ export const operationProperties: INodeProperties[] = [
 			},
 		],
 		default: 'assign',
+	},
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['journey'] } },
+		options: [
+			{
+				name: 'Enrol Contact',
+				value: 'enrol',
+				description: 'Enrol a contact in a switched-on journey, which then sends its steps',
+				action: 'Enrol a contact in a journey',
+			},
+			{
+				name: 'Remove Contact',
+				value: 'remove',
+				description: 'Take a contact out of a journey: it sends them nothing more',
+				action: 'Remove a contact from a journey',
+			},
+		],
+		default: 'enrol',
 	},
 ];
 
@@ -571,5 +594,28 @@ export const conversationProperties: INodeProperties[] = [
 		displayOptions: {
 			show: { resource: ['conversation'], operation: ['assign'], assignTo: ['member'] },
 		},
+	},
+];
+
+export const journeyProperties: INodeProperties[] = [
+	{
+		displayName: 'Journey Name or ID',
+		name: 'journeyId',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getJourneys' },
+		required: true,
+		default: '',
+		description:
+			'A switched-on journey (a switched-off one is not listed: give its ID). Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+		displayOptions: show('journey', ['enrol', 'remove']),
+	},
+	{
+		displayName: 'Contact ID',
+		name: 'contactId',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'From a Qonvix AI trigger, or from Contact › Find by Phone or Search',
+		displayOptions: show('journey', ['enrol', 'remove']),
 	},
 ];

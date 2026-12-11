@@ -11,6 +11,7 @@ const {
 const { Qonvix } = require('../dist/nodes/Qonvix/Qonvix.node');
 const { QonvixTrigger, EVENTS } = require('../dist/nodes/QonvixTrigger/QonvixTrigger.node');
 const { signPayload } = require('../dist/nodes/QonvixTrigger/signature');
+const { QonvixApi } = require('../dist/credentials/QonvixApi.credentials');
 const pkg = require('../package.json');
 
 const node = {
@@ -69,6 +70,8 @@ function context({
 test('the client version sent in X-Qonvix-Client matches package.json', () => {
 	assert.equal(CLIENT_VERSION, pkg.version);
 	assert.equal(CLIENT_HEADER, `n8n/${pkg.version}`);
+	// The credential test (GET /me) sends it too.
+	assert.equal(new QonvixApi().test.request.headers['X-Qonvix-Client'], CLIENT_HEADER);
 });
 
 test('the Idempotency-Key is stable for one execution, node, run and item, and differs otherwise', () => {
@@ -190,17 +193,129 @@ test('find by phone outputs each contact found, and nothing when there is none',
 	assert.deepEqual((await new Qonvix().execute.call(empty))[0], []);
 });
 
-test('the trigger offers the eight Qonvix events', () => {
+test('the trigger offers the thirteen Qonvix events, sorted by name', () => {
 	assert.deepEqual(EVENTS.map((e) => e.value).sort(), [
 		'ai.handover',
 		'contact.created',
+		'contact.opted_out',
 		'deal.created',
 		'deal.lost',
 		'deal.stage_changed',
 		'deal.won',
+		'journey.completed',
+		'journey.enrolled',
+		'journey.exited',
+		'journey.step_sent',
 		'message.received',
 		'message.status_changed',
 	]);
+	const names = EVENTS.map((e) => e.name);
+	assert.deepEqual(
+		names,
+		[...names].sort((a, b) => a.localeCompare(b)),
+	);
+});
+
+const JOURNEY = '0192f4a0-0000-7000-8000-00000000000d';
+const CONTACT = '0192f4a0-0000-7000-8000-0000000000c1';
+
+test('enrol a contact in a journey: POST with the contact and a per-item Idempotency-Key', async () => {
+	const enrolment = {
+		id: '0192f4a0-0000-7000-8000-00000000000f',
+		journeyId: JOURNEY,
+		contactId: CONTACT,
+		status: 'active',
+		source: 'api',
+		enrolledAt: '2026-12-11T10:00:00.000Z',
+	};
+	const ctx = context({
+		params: { resource: 'journey', operation: 'enrol', journeyId: JOURNEY, contactId: CONTACT },
+		replies: [enrolment],
+	});
+	const [out] = await new Qonvix().execute.call(ctx);
+	assert.deepEqual(out[0].json, enrolment);
+	assert.equal(ctx.calls[0].method, 'POST');
+	assert.equal(ctx.calls[0].url, `https://api.qonvix.com/v1/journeys/${JOURNEY}/enrolments`);
+	assert.deepEqual(ctx.calls[0].body, { contactId: CONTACT });
+	assert.equal(ctx.calls[0].headers['Idempotency-Key'], `n8n-42-${node.id}-0-0`);
+});
+
+test('enrolling a contact already in the journey fails with the API reason', async () => {
+	const ctx = context({
+		params: { resource: 'journey', operation: 'enrol', journeyId: JOURNEY, contactId: CONTACT },
+		replies: [apiError(409, 'already_enrolled', 'This contact is in this journey now.')],
+	});
+	await assert.rejects(new Qonvix().execute.call(ctx), (error) => {
+		assert.match(error.message, /in this journey now.*req_1/);
+		assert.match(error.description, /already_enrolled/);
+		return true;
+	});
+});
+
+test('remove a contact from a journey; one who is not in it outputs removed: false', async () => {
+	const params = {
+		resource: 'journey',
+		operation: 'remove',
+		journeyId: JOURNEY,
+		contactId: CONTACT,
+	};
+	const ctx = context({ params, replies: [{ removed: true }] });
+	const [out] = await new Qonvix().execute.call(ctx);
+	assert.deepEqual(out[0].json, { removed: true });
+	assert.equal(ctx.calls[0].method, 'DELETE');
+	assert.equal(
+		ctx.calls[0].url,
+		`https://api.qonvix.com/v1/journeys/${JOURNEY}/enrolments/${CONTACT}`,
+	);
+	assert.equal(ctx.calls[0].headers['Idempotency-Key'], undefined);
+
+	const notIn = context({
+		params,
+		replies: [{ removed: false }],
+	});
+	assert.deepEqual((await new Qonvix().execute.call(notIn))[0][0].json, { removed: false });
+
+	const unknown = context({ params, replies: [apiError(404, 'not_found', 'Journey not found.')] });
+	await assert.rejects(new Qonvix().execute.call(unknown), /Journey not found/);
+});
+
+test('the journey list shows switched-on journeys with their trigger', async () => {
+	const ctx = context({
+		replies: [
+			{
+				data: [
+					{
+						id: 'j2',
+						name: 'Win back',
+						active: true,
+						trigger: 'tag_added',
+						createdAt: '2026-12-08T10:00:00.000Z',
+					},
+				],
+				nextCursor: 'c2',
+			},
+			{
+				data: [
+					{
+						id: 'j1',
+						name: 'Welcome new contacts',
+						active: true,
+						trigger: 'contact_created',
+						createdAt: '2026-12-07T10:00:00.000Z',
+					},
+				],
+				nextCursor: null,
+			},
+		],
+	});
+	const options = await new Qonvix().methods.loadOptions.getJourneys.call(ctx);
+	assert.deepEqual(options, [
+		{ name: 'Win back', value: 'j2', description: 'Starts on: tag added' },
+		{ name: 'Welcome new contacts', value: 'j1', description: 'Starts on: contact created' },
+	]);
+	assert.equal(ctx.calls[0].url, 'https://api.qonvix.com/v1/journeys');
+	assert.deepEqual(ctx.calls[0].qs, { active: 'true', limit: 100 });
+	assert.deepEqual(ctx.calls[1].qs, { active: 'true', limit: 100, cursor: 'c2' });
 });
 
 test('activating the trigger subscribes the n8n URL to one event and keeps the secret', async () => {
