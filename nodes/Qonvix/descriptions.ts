@@ -185,16 +185,6 @@ const messageOps = ['sendTemplate', 'sendText'];
 
 export const messageProperties: INodeProperties[] = [
 	{
-		displayName: 'From Number Name or ID',
-		name: 'from',
-		type: 'options',
-		typeOptions: { loadOptionsMethod: 'getPhoneNumbers' },
-		default: '',
-		displayOptions: show('message', messageOps),
-		description:
-			'The business number to send from; needed only when the workspace has more than one. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
-	},
-	{
 		displayName: 'Send To',
 		name: 'sendTo',
 		type: 'options',
@@ -337,6 +327,25 @@ export const messageProperties: INodeProperties[] = [
 		description: 'Up to 4,096 characters',
 		displayOptions: show('message', ['sendText']),
 	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: show('message', messageOps),
+		options: [
+			{
+				displayName: 'From Number Name or ID',
+				name: 'from',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getPhoneNumbers' },
+				default: '',
+				description:
+					'The business number to send from; needed only when the workspace has more than one. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+		],
+	},
 ];
 
 export const contactProperties: INodeProperties[] = [
@@ -459,6 +468,43 @@ export const contactProperties: INodeProperties[] = [
 	},
 ];
 
+// The deal's optional fields. Each operation lists them in its collection, sorted by name.
+const dealCustomFields = (): INodeProperties =>
+	customFieldsProperty('Values by deal custom field key');
+
+const dealExpectedCloseOn = (): INodeProperties => ({
+	displayName: 'Expected Close Date',
+	name: 'expectedCloseOn',
+	type: 'dateTime',
+	default: '',
+});
+
+const dealNextStep = (): INodeProperties => ({
+	displayName: 'Next Step',
+	name: 'nextStep',
+	type: 'string',
+	default: '',
+});
+
+const dealOwner = (): INodeProperties => ({
+	displayName: 'Owner Name or ID',
+	name: 'ownerId',
+	type: 'options',
+	typeOptions: { loadOptionsMethod: 'getMembers' },
+	default: '',
+	description:
+		'The teammate who owns the deal. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+});
+
+const dealValue = (): INodeProperties => ({
+	displayName: 'Value (Smallest Currency Unit)',
+	name: 'valueMinor',
+	type: 'number',
+	typeOptions: { minValue: 0 },
+	default: 0,
+	description: 'In paise or cents: ₹1,500.00 is 150000',
+});
+
 export const dealProperties: INodeProperties[] = [
 	{
 		displayName: 'Contact ID',
@@ -486,41 +532,41 @@ export const dealProperties: INodeProperties[] = [
 		displayOptions: show('deal', ['update']),
 	},
 	{
-		displayName: 'Pipeline Name or ID',
-		name: 'pipelineId',
-		type: 'options',
-		typeOptions: { loadOptionsMethod: 'getPipelines' },
-		default: '',
-		description:
-			'Create: leave empty for the default pipeline. Update: the deal’s pipeline, used only to list its stages. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
-		displayOptions: show('deal', ['create', 'update']),
-	},
-	{
-		displayName: 'Stage Name or ID',
-		name: 'stageId',
-		type: 'options',
-		typeOptions: { loadOptionsMethod: 'getStages', loadOptionsDependsOn: ['pipelineId'] },
-		default: '',
-		description:
-			'Create: leave empty for the pipeline’s first stage. Update: the stage to move the deal to. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
-		displayOptions: show('deal', ['create', 'update']),
-	},
-	{
-		displayName: 'Lost Reason',
-		name: 'lostReason',
-		type: 'string',
-		default: '',
-		description: 'Required when the stage is a lost stage',
-		displayOptions: show('deal', ['update']),
-	},
-	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
 		type: 'collection',
 		placeholder: 'Add Field',
 		default: {},
 		displayOptions: show('deal', ['create']),
-		options: dealOptionalFields(),
+		options: [
+			dealCustomFields(),
+			dealExpectedCloseOn(),
+			dealNextStep(),
+			dealOwner(),
+			{
+				displayName: 'Pipeline Name or ID',
+				name: 'pipelineId',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getPipelines' },
+				default: '',
+				description:
+					'Leave empty for the default pipeline. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+			{
+				displayName: 'Stage Name or ID',
+				name: 'stageId',
+				type: 'options',
+				// The stages of the pipeline picked above, or of every pipeline when none is.
+				typeOptions: {
+					loadOptionsMethod: 'getStages',
+					loadOptionsDependsOn: ['additionalFields.pipelineId'],
+				},
+				default: '',
+				description:
+					'Leave empty for the pipeline’s first stage. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+			dealValue(),
+		],
 	},
 	{
 		displayName: 'Update Fields',
@@ -530,36 +576,43 @@ export const dealProperties: INodeProperties[] = [
 		default: {},
 		displayOptions: show('deal', ['update']),
 		options: [
+			dealCustomFields(),
+			dealExpectedCloseOn(),
+			{
+				displayName: 'Lost Reason',
+				name: 'lostReason',
+				type: 'string',
+				default: '',
+				description: 'Required when the stage is a lost stage',
+			},
+			dealNextStep(),
+			dealOwner(),
+			{
+				displayName: 'Pipeline Name or ID',
+				name: 'pipelineId',
+				type: 'options',
+				typeOptions: { loadOptionsMethod: 'getPipelines' },
+				default: '',
+				description:
+					'The deal’s pipeline, used only to list its stages (it is not sent). Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+			{
+				displayName: 'Stage Name or ID',
+				name: 'stageId',
+				type: 'options',
+				typeOptions: {
+					loadOptionsMethod: 'getStages',
+					loadOptionsDependsOn: ['updateFields.pipelineId'],
+				},
+				default: '',
+				description:
+					'The stage to move the deal to. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
 			{ displayName: 'Title', name: 'title', type: 'string', default: '' },
-			...dealOptionalFields(),
+			dealValue(),
 		],
 	},
 ];
-
-function dealOptionalFields(): INodeProperties[] {
-	return [
-		customFieldsProperty('Values by deal custom field key'),
-		{ displayName: 'Expected Close Date', name: 'expectedCloseOn', type: 'dateTime', default: '' },
-		{ displayName: 'Next Step', name: 'nextStep', type: 'string', default: '' },
-		{
-			displayName: 'Owner Name or ID',
-			name: 'ownerId',
-			type: 'options',
-			typeOptions: { loadOptionsMethod: 'getMembers' },
-			default: '',
-			description:
-				'The teammate who owns the deal. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
-		},
-		{
-			displayName: 'Value (Smallest Currency Unit)',
-			name: 'valueMinor',
-			type: 'number',
-			typeOptions: { minValue: 0 },
-			default: 0,
-			description: 'In paise or cents: ₹1,500.00 is 150000',
-		},
-	];
-}
 
 export const conversationProperties: INodeProperties[] = [
 	{

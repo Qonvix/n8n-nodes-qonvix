@@ -51,6 +51,7 @@ function context({
 		getExecuteData: () => ({ runIndex }),
 		getInputData: () => items,
 		getNodeParameter: (name, i, fallback) => (params[name] === undefined ? fallback : params[name]),
+		getCurrentNodeParameter: (name) => params[name],
 		getNodeWebhookUrl: () => 'https://n8n.example.com/webhook/abc/webhook',
 		getWorkflow: () => ({ id: 'wf1', name: 'Leads to Sheets' }),
 		getWorkflowStaticData: () => staticData,
@@ -451,4 +452,153 @@ test('a signed delivery of another event is acknowledged without a run', async (
 	const result = await new QonvixTrigger().webhook.call(ctx);
 	assert.equal(result.workflowData, undefined);
 	assert.deepEqual(result.webhookResponse, { received: true, ignored: true });
+});
+
+const properties = new Qonvix().description.properties;
+const shownFor = (p, resource, operation) =>
+	(p.displayOptions?.show?.resource ?? []).includes(resource) &&
+	(p.displayOptions?.show?.operation ?? []).includes(operation);
+const collectionFor = (name, resource, operation) =>
+	properties.find(
+		(p) => p.name === name && p.type === 'collection' && shownFor(p, resource, operation),
+	);
+
+test('optional fields live in collections: From Number, Pipeline, Stage and Lost Reason are not top level', () => {
+	const topLevel = properties.map((p) => p.name);
+	for (const name of ['from', 'pipelineId', 'stageId', 'lostReason']) {
+		assert.equal(topLevel.includes(name), false, `${name} is a top-level field`);
+	}
+	// Every other optional top-level field picks what the form shows (as resource and operation do)
+	// or is a collection.
+	const optional = properties.filter(
+		(p) => !p.required && !['collection', 'fixedCollection'].includes(p.type),
+	);
+	assert.deepEqual([...new Set(optional.map((p) => p.name))].sort(), [
+		'assignTo',
+		'operation',
+		'resource',
+		'sendTo',
+	]);
+});
+
+test('Message › Send Template and Send Text: From Number is in Options', () => {
+	for (const operation of ['sendTemplate', 'sendText']) {
+		const options = collectionFor('options', 'message', operation);
+		assert.ok(options, `no Options collection on ${operation}`);
+		assert.equal(options.displayName, 'Options');
+		assert.deepEqual(options.default, {});
+		const from = options.options.find((o) => o.name === 'from');
+		assert.equal(from.displayName, 'From Number Name or ID');
+		assert.equal(from.typeOptions.loadOptionsMethod, 'getPhoneNumbers');
+		assert.equal(from.default, '');
+	}
+});
+
+test('Deal › Create and Update: Pipeline and Stage in the collection, the stages follow its pipeline', () => {
+	for (const [operation, collection] of [
+		['create', 'additionalFields'],
+		['update', 'updateFields'],
+	]) {
+		const fields = collectionFor(collection, 'deal', operation);
+		assert.ok(fields, `no ${collection} on deal ${operation}`);
+		const names = fields.options.map((o) => o.displayName);
+		assert.deepEqual(
+			names,
+			[...names].sort((a, b) => a.localeCompare(b)),
+		);
+		const pipeline = fields.options.find((o) => o.name === 'pipelineId');
+		assert.equal(pipeline.displayName, 'Pipeline Name or ID');
+		assert.equal(pipeline.typeOptions.loadOptionsMethod, 'getPipelines');
+		const stage = fields.options.find((o) => o.name === 'stageId');
+		assert.equal(stage.displayName, 'Stage Name or ID');
+		assert.deepEqual(stage.typeOptions, {
+			loadOptionsMethod: 'getStages',
+			loadOptionsDependsOn: [`${collection}.pipelineId`],
+		});
+	}
+	assert.equal(
+		collectionFor('additionalFields', 'deal', 'create').options.some(
+			(o) => o.name === 'lostReason',
+		),
+		false,
+	);
+	const lostReason = collectionFor('updateFields', 'deal', 'update').options.find(
+		(o) => o.name === 'lostReason',
+	);
+	assert.equal(lostReason.displayName, 'Lost Reason');
+	assert.equal(lostReason.type, 'string');
+	assert.equal(lostReason.description, 'Required when the stage is a lost stage');
+});
+
+test('the stage list shows the stages of the pipeline picked in the same collection', async () => {
+	const pipelines = {
+		data: [
+			{
+				id: 'p1',
+				name: 'Sales',
+				stages: [
+					{ id: 's1', name: 'New', kind: 'open' },
+					{ id: 's5', name: 'Lost', kind: 'lost' },
+				],
+			},
+			{ id: 'p2', name: 'Renewals', stages: [{ id: 's9', name: 'Due', kind: 'open' }] },
+		],
+	};
+	const stages = (params) =>
+		new Qonvix().methods.loadOptions.getStages.call(context({ params, replies: [pipelines] }));
+	const sales = [
+		{ name: 'New', value: 's1' },
+		{ name: 'Lost (lost)', value: 's5' },
+	];
+	assert.deepEqual(
+		await stages({ operation: 'create', additionalFields: { pipelineId: 'p1' } }),
+		sales,
+	);
+	assert.deepEqual(
+		await stages({ operation: 'update', updateFields: { pipelineId: 'p1' } }),
+		sales,
+	);
+	// The other operation's collection is not read.
+	assert.equal(
+		(await stages({ operation: 'update', additionalFields: { pipelineId: 'p1' } })).length,
+		3,
+	);
+	// No pipeline picked: every pipeline's stages, named with their pipeline.
+	assert.deepEqual(await stages({ operation: 'create', additionalFields: {} }), [
+		{ name: 'Sales › New', value: 's1' },
+		{ name: 'Sales › Lost (lost)', value: 's5' },
+		{ name: 'Renewals › Due', value: 's9' },
+	]);
+	assert.equal((await stages({ operation: 'create' })).length, 3);
+});
+
+test('the node sends From Number from Options and the deal fields from their collections', async () => {
+	const send = context({
+		params: {
+			resource: 'message',
+			operation: 'sendText',
+			sendTo: 'phone',
+			to: '+918334046000',
+			text: 'Hi',
+			options: { from: '0192f4a0-0000-7000-8000-0000000000f1' },
+		},
+		replies: [{ id: 'm1' }],
+	});
+	await new Qonvix().execute.call(send);
+	assert.equal(
+		JSON.stringify(send.calls[0].body),
+		'{"type":"text","to":"+918334046000","from":"0192f4a0-0000-7000-8000-0000000000f1","text":"Hi"}',
+	);
+	const update = context({
+		params: {
+			resource: 'deal',
+			operation: 'update',
+			dealId: '0192f4a0-0000-7000-8000-0000000000d1',
+			updateFields: { pipelineId: 'p1', stageId: 's5', lostReason: 'Budget' },
+		},
+		replies: [{ id: 'd1' }],
+	});
+	await new Qonvix().execute.call(update);
+	assert.equal(update.calls[0].method, 'PATCH');
+	assert.equal(JSON.stringify(update.calls[0].body), '{"stageId":"s5","lostReason":"Budget"}');
 });

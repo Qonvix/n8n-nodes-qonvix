@@ -70,7 +70,8 @@ Built against n8n-workflow 2.50 (n8n 2.50). Requires Node.js 20.15 or later.
 
 ## Version history
 
-- **0.2.0** (not published yet: it goes to npm once the Journeys API is live): Journey › Enrol Contact and Remove Contact; five more trigger events (Contact Enrolled in Journey, Journey Step Sent, Journey Completed, Journey Exited, Contact Opted Out).
+- **0.3.0** (13 Dec 2026): optional fields are in collections, as n8n's node guidelines ask: Message › Send Template and Send Text have **From Number** under **Options**; Deal › Create has **Pipeline** and **Stage** under **Additional Fields**; Deal › Update has **Pipeline**, **Stage** and **Lost Reason** under **Update Fields**. The requests sent to Qonvix AI are unchanged. A workflow saved with an earlier version that set one of these four fields needs it set again in its new place.
+- **0.2.0** (11 Dec 2026): Journey › Enrol Contact and Remove Contact; five more trigger events (Contact Enrolled in Journey, Journey Step Sent, Journey Completed, Journey Exited, Contact Opted Out).
 - **0.1.3** (7 Dec 2026): Contact › Search finds contacts by part of a name or phone number (up to 50), so an AI Agent can look a contact up by name.
 - **0.1.2** (7 Dec 2026): the custom fields help text points to Contacts › Tags and fields in Qonvix AI (it named a screen that does not exist).
 - **0.1.1** (7 Dec 2026): published from GitHub Actions with npm trusted publishing (OIDC) and provenance. No change to the nodes.

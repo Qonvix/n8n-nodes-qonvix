@@ -136,11 +136,12 @@ export function planRequest(resource: string, operation: string, get: ParamReade
 	switch (key) {
 		case 'message.sendTemplate':
 		case 'message.sendText': {
+			const options = (get('options', {}) ?? {}) as IDataObject;
 			const body: IDataObject = {
 				type: operation === 'sendTemplate' ? 'template' : 'text',
 				...recipient(get),
 			};
-			if (str(get('from'))) body.from = str(get('from'));
+			if (str(options.from)) body.from = str(options.from);
 			if (operation === 'sendTemplate') body.template = templateObject(get);
 			else body.text = String(get('text') ?? '');
 			return { method: 'POST', path: '/messages', body, idempotent: true };
@@ -218,8 +219,8 @@ export function planRequest(resource: string, operation: string, get: ParamReade
 				body: compact({
 					contactId: str(get('contactId')),
 					title: str(get('title')),
-					pipelineId: str(get('pipelineId')),
-					stageId: str(get('stageId')),
+					pipelineId: str(extra.pipelineId),
+					stageId: str(extra.stageId),
 					valueMinor: valueMinor(extra.valueMinor),
 					ownerId: str(extra.ownerId),
 					expectedCloseOn: dateOnly(extra.expectedCloseOn),
@@ -234,9 +235,10 @@ export function planRequest(resource: string, operation: string, get: ParamReade
 			return {
 				method: 'PATCH',
 				path: `/deals/${idSegment(get('dealId'), 'Deal ID')}`,
+				// The pipeline in Update Fields only lists its stages: it is never sent.
 				body: compact({
-					stageId: str(get('stageId')),
-					lostReason: str(get('lostReason')),
+					stageId: str(fields.stageId),
+					lostReason: str(fields.lostReason),
 					title: str(fields.title),
 					valueMinor: valueMinor(fields.valueMinor),
 					ownerId: str(fields.ownerId),

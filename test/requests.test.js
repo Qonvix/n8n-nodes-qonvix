@@ -12,8 +12,8 @@ test('send template: recipient, number, template id, variables, header file and 
 	const call = plan('message', 'sendTemplate', {
 		sendTo: 'phone',
 		to: ' +919876543210 ',
-		from: 'num_1',
 		templateId: 'tpl_1',
+		options: { from: 'num_1' },
 		bodyVariables: { variable: [{ value: 'Meera' }, { value: 'ORD-42' }] },
 		header: {
 			mediaType: 'document',
@@ -186,9 +186,9 @@ test('create deal: pipeline, stage, value and the close date as YYYY-MM-DD', () 
 	const call = plan('deal', 'create', {
 		contactId: '0192f4a0-0000-7000-8000-0000000000c1',
 		title: '40 areca palms',
-		pipelineId: 'p1',
-		stageId: '',
 		additionalFields: {
+			pipelineId: 'p1',
+			stageId: '',
 			valueMinor: 4320000,
 			expectedCloseOn: '2026-12-20T00:00:00.000+05:30',
 			ownerId: 'm1',
@@ -216,10 +216,7 @@ test('create deal: pipeline, stage, value and the close date as YYYY-MM-DD', () 
 test('update deal moves the stage with a lost reason and never sends the pipeline', () => {
 	const call = plan('deal', 'update', {
 		dealId: '0192f4a0-0000-7000-8000-0000000000d1',
-		pipelineId: 'p1',
-		stageId: 's9',
-		lostReason: 'Went with another supplier',
-		updateFields: {},
+		updateFields: { pipelineId: 'p1', stageId: 's9', lostReason: 'Went with another supplier' },
 	});
 	assert.deepEqual(call, {
 		method: 'PATCH',
@@ -327,4 +324,108 @@ test('path values cannot change the endpoint: IDs must be UUIDs, a tag is one en
 			/Contact ID must be a Qonvix AI ID/,
 		);
 	}
+});
+
+// 0.3.0 moved From Number into Options, Pipeline and Stage into Additional Fields (Create) and
+// Update Fields (Update), and Lost Reason into Update Fields. The request bodies must not change:
+// each string below is exactly the body 0.2.0 sent for the same values in its top-level fields.
+const MOVED = {
+	contactId: '0192f4a0-0000-7000-8000-0000000000c1',
+	dealId: '0192f4a0-0000-7000-8000-0000000000d1',
+	pipelineId: '0192f4a0-0000-7000-8000-0000000000e1',
+	stageId: '0192f4a0-0000-7000-8000-0000000000e5',
+	from: '0192f4a0-0000-7000-8000-0000000000f1',
+	templateId: '0192f4a0-0000-7000-8000-0000000000a7',
+};
+
+test('moved fields: the request bodies are byte for byte the ones 0.2.0 sent', () => {
+	const template = plan('message', 'sendTemplate', {
+		sendTo: 'phone',
+		to: ' +918334046000 ',
+		templateId: MOVED.templateId,
+		bodyVariables: { variable: [{ value: 'Biswa' }] },
+		options: { from: ` ${MOVED.from} ` },
+	});
+	assert.equal(
+		JSON.stringify(template.body),
+		'{"type":"template","to":"+918334046000","from":"0192f4a0-0000-7000-8000-0000000000f1","template":{"id":"0192f4a0-0000-7000-8000-0000000000a7","bodyVariables":["Biswa"]}}',
+	);
+	const text = plan('message', 'sendText', {
+		sendTo: 'contact',
+		contactId: MOVED.contactId,
+		text: 'Hello from n8n',
+		options: { from: MOVED.from },
+	});
+	assert.equal(
+		JSON.stringify(text.body),
+		'{"type":"text","contactId":"0192f4a0-0000-7000-8000-0000000000c1","from":"0192f4a0-0000-7000-8000-0000000000f1","text":"Hello from n8n"}',
+	);
+	const create = plan('deal', 'create', {
+		contactId: MOVED.contactId,
+		title: 'Areca palms',
+		additionalFields: {
+			valueMinor: 150000,
+			nextStep: 'Call',
+			expectedCloseOn: '2026-12-20T00:00:00.000+05:30',
+			pipelineId: MOVED.pipelineId,
+			stageId: MOVED.stageId,
+		},
+	});
+	assert.equal(
+		JSON.stringify(create.body),
+		'{"contactId":"0192f4a0-0000-7000-8000-0000000000c1","title":"Areca palms","pipelineId":"0192f4a0-0000-7000-8000-0000000000e1","stageId":"0192f4a0-0000-7000-8000-0000000000e5","valueMinor":150000,"expectedCloseOn":"2026-12-20","nextStep":"Call"}',
+	);
+	const update = plan('deal', 'update', {
+		dealId: MOVED.dealId,
+		updateFields: {
+			title: 'Areca palms (lost)',
+			nextStep: 'None',
+			pipelineId: MOVED.pipelineId,
+			stageId: MOVED.stageId,
+			lostReason: 'Went with another supplier',
+		},
+	});
+	assert.equal(
+		JSON.stringify(update.body),
+		'{"stageId":"0192f4a0-0000-7000-8000-0000000000e5","lostReason":"Went with another supplier","title":"Areca palms (lost)","nextStep":"None"}',
+	);
+});
+
+test('moved fields: unset, empty or blank, their keys are left out of the body', () => {
+	for (const options of [undefined, {}, { from: '' }, { from: '   ' }]) {
+		for (const operation of ['sendTemplate', 'sendText']) {
+			const call = plan('message', operation, {
+				sendTo: 'phone',
+				to: '+918334046000',
+				templateId: MOVED.templateId,
+				text: 'Hi',
+				...(options === undefined ? {} : { options }),
+			});
+			assert.equal('from' in call.body, false, `${operation} with ${JSON.stringify(options)}`);
+		}
+	}
+	for (const additionalFields of [undefined, {}, { pipelineId: '', stageId: '' }]) {
+		const call = plan('deal', 'create', {
+			contactId: MOVED.contactId,
+			title: 'Areca palms',
+			...(additionalFields === undefined ? {} : { additionalFields }),
+		});
+		assert.equal(
+			JSON.stringify(call.body),
+			'{"contactId":"0192f4a0-0000-7000-8000-0000000000c1","title":"Areca palms"}',
+		);
+	}
+	for (const updateFields of [undefined, {}, { stageId: '', lostReason: '', pipelineId: '' }]) {
+		const call = plan('deal', 'update', {
+			dealId: MOVED.dealId,
+			...(updateFields === undefined ? {} : { updateFields }),
+		});
+		assert.equal(JSON.stringify(call.body), '{}');
+	}
+	// The pipeline alone only lists stages in the editor: an update never sends it.
+	assert.deepEqual(
+		plan('deal', 'update', { dealId: MOVED.dealId, updateFields: { pipelineId: MOVED.pipelineId } })
+			.body,
+		{},
+	);
 });

@@ -83,7 +83,13 @@ export class Qonvix implements INodeType {
 			},
 			async getStages(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const response = await qonvixApiRequest.call(this, { method: 'GET', path: '/pipelines' });
-				const chosen = String(this.getCurrentNodeParameter('pipelineId') ?? '');
+				// The pipeline picked in the same collection: Additional Fields (Create) or Update Fields.
+				const collection =
+					this.getCurrentNodeParameter('operation') === 'update'
+						? 'updateFields'
+						: 'additionalFields';
+				const fields = (this.getCurrentNodeParameter(collection) ?? {}) as IDataObject;
+				const chosen = String(fields.pipelineId ?? '').trim();
 				const pipelines = ((response.data as IDataObject[]) ?? []).filter(
 					(p) => !chosen || p.id === chosen,
 				);
